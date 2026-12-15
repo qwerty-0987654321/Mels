@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Слово в слово</title>
+<meta name="description" content="Переводчик с английского на русский.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+/* Layout: wordmark header, two facing text panels (EN | RU) on one raised sheet, history below. Boldness lives in the wordmark and the accent button only. */
+:root {
+  --bg: #eef1f9;
+  --sheet: #ffffff;
+  --sheet-2: #f5f7fc;
+  --fg: #14172e;
+  --muted: #5d6384;
+  --line: #d9deef;
+  --accent: #3446f0;
+  --accent-fg: #ffffff;
+  --accent-soft: #e3e7ff;
+  --danger: #b4232f;
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0f1f; --sheet: #161a31; --sheet-2: #1d2240; --fg: #eceefc; --muted: #9aa1c8;
+    --line: #2b3157; --accent: #7886ff; --accent-fg: #0d0f1f; --accent-soft: #272d5a; --danger: #ff8b94;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0f1f; --sheet: #161a31; --sheet-2: #1d2240; --fg: #eceefc; --muted: #9aa1c8;
+  --line: #2b3157; --accent: #7886ff; --accent-fg: #0d0f1f; --accent-soft: #272d5a; --danger: #ff8b94;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.mark { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.5rem, 4vw, 2.1rem); letter-spacing: -0.02em; margin: 0; }
+.mark span { color: var(--accent); }
+.tag { color: var(--muted); margin: 0; font-size: 0.95rem; }
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px -18px rgba(30, 40, 120, 0.28); overflow: hidden; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--sheet-2); }
+.langs { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.langs .arrow { color: var(--accent); font-size: 1.2rem; }
+.tone { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+select, textarea, button { font: inherit; color: inherit; }
+select { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.panes { display: grid; grid-template-columns: 1fr 1fr; }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 280px; }
+.pane + .pane { border-left: 1px solid var(--line); background: var(--sheet-2); }
+.pane h2 { margin: 0; padding: 14px 18px 0; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+textarea, .out {
+  flex: 1; width: 100%; min-height: 200px; border: 0; background: transparent; resize: none; outline: none;
+  padding: 10px 18px 14px; font-size: 1.15rem; line-height: 1.55;
+}
+.out { white-space: pre-wrap; overflow-wrap: anywhere; }
+.out.empty { color: var(--muted); }
+.out.err { color: var(--danger); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; min-height: 56px; }
+.count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--sheet); border-radius: 10px; padding: 8px 14px; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.go { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; padding: 10px 22px; }
+button.go:disabled { opacity: 0.6; cursor: progress; }
+button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+button.ghost:hover { color: var(--fg); border-color: var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chips > span { color: var(--muted); font-size: 0.9rem; }
+.chip { background: var(--accent-soft); border-color: transparent; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; }
+.hist h3 { margin: 0 0 8px; font-size: 1rem; }
+.hist ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hist li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; padding: 12px 16px; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; align-items: start; }
+.hist li div { min-width: 0; overflow-wrap: anywhere; }
+.hist .en { color: var(--muted); }
+.hist .none { color: var(--muted); padding: 4px 0; }
+@media (max-width: 680px) {
+  .panes { grid-template-columns: 1fr; }
+  .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+  .hist li { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) { button { transition: border-color .15s, opacity .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="mark">Слово<span>·</span>в·слово</h1>
+    <p class="tag">Переводчик с английского на русский</p>
+  </header>
+
+  <section class="sheet" aria-label="Переводчик">
+    <div class="bar">
+      <div class="langs"><span>Английский</span><span class="arrow" aria-hidden="true">→</span><span>Русский</span></div>
+    </div>
+    <div class="panes">
+      <div class="pane">
+        <h2 id="h-en">English</h2>
+        <textarea id="src" aria-labelledby="h-en" maxlength="5000" spellcheck="true" lang="en">Good design is as little design as possible. It is about making things clear, honest and useful to the people who use them.</textarea>
+        <div class="foot">
+          <span class="count" id="count">0 / 5000</span>
+          <div class="row">
+            <button class="ghost" id="clear" type="button">Очистить</button>
+            <button class="go" id="go" type="button">Перевести</button>
+          </div>
+        </div>
+      </div>
+      <div class="pane">
+        <h2 id="h-ru">Русский</h2>
+        <div class="out empty" id="out" role="status" aria-live="polite" aria-labelledby="h-ru" lang="ru">Перевод появится здесь. Нажмите «Перевести» или Ctrl+Enter.</div>
+        <div class="foot">
+          <span class="count" id="note"></span>
+          <button id="copy" type="button" hidden>Скопировать</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="chips" id="chips"><span>Попробуйте:</span></div>
+
+  <section class="hist">
+    <h3>История</h3>
+    <ul id="hist"></ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var src = $("src"), out = $("out"), go = $("go"), copyBtn = $("copy"), note = $("note");
+  var busy = false, history = [];
+  var EXAMPLES = [
+    "Could you send me the report by Friday?",
+    "I'm running late, but I'll be there in ten minutes.",
+    "The meeting has been moved to Thursday at 3 p.m."
+  ];
+  var EMPTY = "Перевод появится здесь. Нажмите «Перевести» или Ctrl+Enter.";
+
+  function load() { try { history = JSON.parse(localStorage.getItem("slovo-history") || "[]"); } catch (e) { history = []; } }
+  function save() { try { localStorage.setItem("slovo-history", JSON.stringify(history.slice(0, 8))); } catch (e) {} }
+  function updateCount() { $("count").textContent = src.value.length + " / 5000"; }
+  function setOut(text, cls) { out.textContent = text; out.className = "out" + (cls ? " " + cls : ""); }
+  function decode(s) { return new DOMParser().parseFromString(s, "text/html").documentElement.textContent; }
+
+  function chunk(line) {
+    var parts = line.match(/[^.!?]+[.!?]*\s*/g) || [line], res = [], cur = "";
+    parts.forEach(function (p) {
+      if ((cur + p).length > 450 && cur) { res.push(cur.trim()); cur = ""; }
+      while (p.length > 450) { var cut = p.lastIndexOf(" ", 450); if (cut < 1) cut = 450; res.push(p.slice(0, cut).trim()); p = p.slice(cut); }
+      cur += p;
+    });
+    if (cur.trim()) res.push(cur.trim());
+    return res;
+  }
+
+  async function translatePiece(q) {
+    var url = "https://api.mymemory.translated.net/get?langpair=" + encodeURIComponent("en|ru") + "&q=" + encodeURIComponent(q);
+    var r = await fetch(url);
+    if (r.status === 429) throw { code: "limit" };
+    if (!r.ok) throw { code: "http" };
+    var j = await r.json();
+    var t = j && j.responseData && j.responseData.translatedText;
+    if (!t || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t) || Number(j.responseStatus) === 429) throw { code: "limit" };
+    return decode(t);
+  }
+
+  function renderHist() {
+    var ul = $("hist"); ul.textContent = "";
+    if (!history.length) {
+      var li = document.createElement("li"); li.style.display = "block";
+      li.className = "none"; li.textContent = "Здесь появятся ваши последние переводы.";
+      ul.appendChild(li); return;
+    }
+    history.slice(0, 8).forEach(function (h) {
+      var li = document.createElement("li");
+      var a = document.createElement("div"); a.className = "en"; a.textContent = h.en;
+      var b = document.createElement("div"); b.textContent = h.ru;
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "ghost"; btn.textContent = "Открыть";
+      btn.addEventListener("click", function () { src.value = h.en; updateCount(); setOut(h.ru); copyBtn.hidden = false; note.textContent = ""; window.scrollTo({ top: 0, behavior: "smooth" }); });
+      li.appendChild(a); li.appendChild(b); li.appendChild(btn); ul.appendChild(li);
+    });
+  }
+
+  async function translate() {
+    var text = src.value.trim();
+    if (!text || busy) return;
+    busy = true; go.disabled = true; go.textContent = "Перевожу…"; copyBtn.hidden = true; note.textContent = "";
+    try {
+      var lines = text.split("\n"), result = [];
+      for (var i = 0; i < lines.length; i++) {
+        if (!lines[i].trim()) { result.push(""); continue; }
+        var pieces = chunk(lines[i]), outPieces = [];
+        for (var k = 0; k < pieces.length; k++) {
+          outPieces.push(await translatePiece(pieces[k]));
+          setOut(result.concat([outPieces.join(" ")]).join("\n"));
+        }
+        result.push(outPieces.join(" "));
+      }
+      var ru = result.join("\n").trim();
+      if (!ru) throw { code: "empty" };
+      setOut(ru); copyBtn.hidden = false;
+      history = [{ en: text, ru: ru }].concat(history.filter(function (h) { return h.en !== text; })).slice(0, 8);
+      save(); renderHist();
+    } catch (e) {
+      var msg = "Не удалось перевести. Проверьте интернет и попробуйте ещё раз.";
+      if (e && e.code === "limit") msg = "Достигнут бесплатный дневной лимит сервиса перевода. Попробуйте позже.";
+      setOut(msg, "err"); copyBtn.hidden = true;
+    } finally {
+      busy = false; go.disabled = false; go.textContent = "Перевести";
+    }
+  }
+
+  go.addEventListener("click", translate);
+  src.addEventListener("input", updateCount);
+  src.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); translate(); } });
+  $("clear").addEventListener("click", function () {
+    src.value = ""; updateCount(); setOut(EMPTY, "empty");
+    copyBtn.hidden = true; note.textContent = ""; src.focus();
+  });
+  copyBtn.addEventListener("click", function () {
+    var text = out.textContent;
+    var done = function () { note.textContent = "Скопировано"; };
+    var fallback = function () {
+      var r = document.createRange(); r.selectNodeContents(out);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      note.textContent = "Текст выделен, нажмите Ctrl+C";
+    };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  });
+
+  var chips = $("chips");
+  EXAMPLES.forEach(function (ex) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "chip";
+    b.textContent = ex.length > 38 ? ex.slice(0, 36) + "…" : ex;
+    b.addEventListener("click", function () { src.value = ex; updateCount(); translate(); });
+    chips.appendChild(b);
+  });
+
+  load(); updateCount(); renderHist();
+})();
+</script>
+</body>
+</html>

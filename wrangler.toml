@@ -1,0 +1,7 @@
+name = "slovo-v-slovo-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Адрес сайта на GitHub Pages, без пути и без / на конце
+ALLOWED_ORIGIN = "https://ВАШ_ЛОГИН.github.io"
